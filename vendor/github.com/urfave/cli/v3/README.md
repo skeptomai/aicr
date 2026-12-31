@@ -3,7 +3,7 @@
 [![Go Reference][goreference_badge]][goreference_link]
 [![Go Report Card][goreportcard_badge]][goreportcard_link]
 [![codecov][codecov_badge]][codecov_link]
-[![Tests status][test_badge]][test_link]
+[![CI][ci_badge]][ci_link]
 
 urfave/cli is a **declarative**, simple, fast, and fun package for building
 command line tools in Go featuring:
@@ -28,6 +28,51 @@ command line tools in Go featuring:
 See the hosted documentation website at <https://cli.urfave.org>. Contents of
 this website are built from the [`./docs`](./docs) directory.
 
+## Build tags
+
+You can use the following build tags:
+
+### `urfave_cli_no_template`
+
+When set, the default help and fish completion are rendered without using
+`text/template`, which makes the Go linker disable dead code elimination (see
+[Binary Size](https://cli.urfave.org/v3/binary-size/#urfave_cli_no_template)).
+The output is the same, but help templates can not be customized:
+
+- `RootCommandHelpTemplate`, `CommandHelpTemplate`, `SubcommandHelpTemplate`
+  and `FishCompletionTemplate` are constants;
+- if the default help printer is used with a custom template (such as
+  `CustomRootCommandHelpTemplate` or `CustomHelpTemplate`), it panics;
+- custom template functions other than `wrap` and `wrapAt` are ignored.
+
+Replacing `cli.HelpPrinter` works as usual, except it receives `"root"`,
+`"command"` or `"subcommand"` as `templ` instead of the default template text
+(a custom template is passed as is).
+
+### `urfave_cli_no_completion`
+
+When set, the built-in shell completion is not compiled in, which makes the
+binary smaller (see
+[Binary Size](https://cli.urfave.org/v3/binary-size/#urfave_cli_no_completion)):
+
+- the `completion` command and the shell completion scripts it prints are not
+  available, so `EnableShellCompletion` does not add the command, and
+  `ConfigureShellCompletionCommand` is not called;
+- `ShellComplete` of a command is not set by default.
+
+A completion request is still recognized when `EnableShellCompletion` is set,
+and is handled by `ShellComplete` if the application sets it (either to its
+own function or to `cli.DefaultCompleteWithFlags`). Otherwise, nothing is
+suggested.
+
+Note that:
+
+- `ShellComplete` of a command stays nil unless the application sets it, so
+  the code calling it (such as a custom `ShellComplete` which calls the one of
+  the parent or root command) has to check it for nil first;
+- `ToFishCompletion` is still available. Unless `urfave_cli_no_template` is
+  also set, it stays in the binary even if the application never calls it.
+
 ## Support
 
 Check the [Q&A discussions]. If you don't find answer to your question, [create
@@ -41,8 +86,8 @@ Please keep in mind that this project is run by unpaid volunteers.
 
 See [`LICENSE`](./LICENSE).
 
-[test_badge]: https://github.com/urfave/cli/actions/workflows/test.yml/badge.svg
-[test_link]: https://github.com/urfave/cli/actions/workflows/test.yml
+[ci_badge]: https://github.com/urfave/cli/actions/workflows/ci.yaml/badge.svg
+[ci_link]: https://github.com/urfave/cli/actions/workflows/ci.yaml
 [goreference_badge]: https://pkg.go.dev/badge/github.com/urfave/cli/v3.svg
 [goreference_link]: https://pkg.go.dev/github.com/urfave/cli/v3
 [goreportcard_badge]: https://goreportcard.com/badge/github.com/urfave/cli/v3
